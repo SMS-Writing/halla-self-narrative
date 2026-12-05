@@ -4,7 +4,7 @@
 
 - 주소: https://sms-writing.github.io/halla-self-narrative/
 - 체험: https://sms-writing.github.io/halla-self-narrative/?demo
-- 한라대 〈사고와 표현〉 홈페이지와 같은 Supabase 프로젝트를 씁니다. 처음 한 번 `setup_story.sql`을 SQL Editor에서 실행하세요.
+- 한라대 Supabase 프로젝트 안에서 〈사고와 표현〉과 완전히 따로 쓰는 전용 표(sn_)를 씁니다. 처음 한 번 `setup_story.sql`의 교수자 코드를 바꾼 뒤 SQL Editor에서 실행하세요.
 - 소나무와 학 그림은 한라대학교 상징을 모티프로 새로 그린 것입니다(공식 로고·심벌 이미지 아님).
 
 Copyright © 2026 선민서 · 한라대학교 비교과 프로그램 운영용 개인 제작 자료 (대학 공식 자료 아님) · 무단 전재·배포 금지

@@ -157,7 +157,7 @@ const API = {
  async me() {
   if (!LIVE) { const d = DEMO.load(); return d.profiles.find(p => p.id === d.me) }
   const { data: { session } } = await db.auth.getSession(); if (!session) return null;
-  const r = await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle(); return r.data;
+  const r = await db.from('sn_profiles').select('*').eq('id', session.user.id).maybeSingle(); return r.data;
  },
  async work(owner) {
   if (!LIVE) { const w = DEMO.d.work.find(x => x.owner === owner); return w ? clone(w) : null }
@@ -170,12 +170,12 @@ const API = {
  },
  async group() {
   if (!LIVE) { const me = DEMO.d.roster.find(r => r.student === ME.id); return me ? DEMO.d.roster.filter(r => r.class_code === me.class_code && r.grp === me.grp).sort((a, b) => a.ord - b.ord) : [] }
-  try { await db.rpc('link_roster') } catch (e) { }
-  const r = await db.rpc('my_group'); return r.error ? [] : (r.data || []);
+  try { await db.rpc('sn_link_roster') } catch (e) { }
+  const r = await db.rpc('sn_my_group'); return r.error ? [] : (r.data || []);
  },
  async classRoster() {
   if (!LIVE) { const me = DEMO.d.roster.find(r => r.student === ME.id); return me ? DEMO.d.roster.filter(r => r.class_code === me.class_code).sort((a, b) => a.grp - b.grp || a.ord - b.ord) : [] }
-  const r = await db.rpc('s2_class_roster'); return r.error ? [] : (r.data || []);
+  const r = await db.rpc('sn_class_roster'); return r.error ? [] : (r.data || []);
  },
  async groupWorks() { // 우리 조 작품 (공개 범위에 맞는 것만)
   if (!LIVE) {
@@ -220,8 +220,8 @@ const API = {
  async teacherAll(code) {
   if (!LIVE) { const d = DEMO.d; return { profiles: d.profiles.filter(p => p.class_code === code && p.role === 'student'), roster: d.roster.filter(r => r.class_code === code), work: d.work.filter(w => w.class_code === code).map(clone), fb: d.fb.filter(r => r.class_code === code), imeta: d.images.filter(x => d.profiles.some(p => p.id === x.owner && p.class_code === code)).map(({ id, owner, kind, ord }) => ({ id, owner, kind, ord })) } }
   const [p, ro, w, f, im] = await Promise.all([
-   db.from('profiles').select('id,name,role,class_code,dept,sid4').eq('class_code', code).eq('role', 'student'),
-   db.from('roster').select('*').eq('class_code', code).order('grp').order('ord'),
+   db.from('sn_profiles').select('id,name,role,class_code,dept,sid4').eq('class_code', code).eq('role', 'student'),
+   db.from('sn_roster').select('*').eq('class_code', code).order('grp').order('ord'),
    db.from('sn_work').select('*').eq('class_code', code),
    db.from('sn_fb').select('*').eq('class_code', code),
    db.from('sn_image').select('id,owner,kind,ord').eq('class_code', code)]);
@@ -230,21 +230,21 @@ const API = {
  },
  async addClass(code, name) {
   if (!LIVE) { if (DEMO.d.classes.some(c => c.code === code)) throw new Error('이미 있는 코드입니다'); DEMO.d.classes.push({ code, name }); DEMO.save(); return }
-  const r = await db.from('classes').insert({ code, name }); if (r.error) throw r.error;
+  const r = await db.from('sn_classes').insert({ code, name }); if (r.error) throw r.error;
  },
  async saveRoster(code, groups, profiles) {
   const nm = x => String(x || '').replace(/\s/g, ''), old = (TD && TD.roster || []).filter(r => r.class_code === code);
   const rows = []; groups.forEach((g, gi) => g.forEach((raw, oi) => { const { name, dept, sid4: s4 } = parseMember(raw), same = o => nm(o.name) === nm(name) && (!s4 || !o.sid4 || o.sid4 === s4), used = id => rows.some(x => x.student === id); const prev = old.find(o => same(o) && o.student && !used(o.student)), pr = profiles.find(p => same(p) && !used(p.id)); rows.push({ class_code: code, grp: gi + 1, ord: oi + 1, name, dept, sid4: s4, student: prev && prev.student || (pr ? pr.id : null), absent: false }) }));
   if (!LIVE) { DEMO.d.roster = DEMO.d.roster.filter(r => r.class_code !== code).concat(rows); DEMO.save(); return }
-  let r = await db.from('roster').delete().eq('class_code', code); if (r.error) throw r.error;
-  if (rows.length) { r = await db.from('roster').insert(rows); if (r.error) throw r.error }
+  let r = await db.from('sn_roster').delete().eq('class_code', code); if (r.error) throw r.error;
+  if (rows.length) { r = await db.from('sn_roster').insert(rows); if (r.error) throw r.error }
  },
  async setRoster(code, grp, ord, cols) {
   if (!LIVE) { const x = DEMO.d.roster.find(r => r.class_code === code && r.grp === grp && r.ord === ord); Object.assign(x, cols); DEMO.save(); return }
-  const r = await db.from('roster').update(cols).eq('class_code', code).eq('grp', grp).eq('ord', ord); if (r.error) throw r.error;
+  const r = await db.from('sn_roster').update(cols).eq('class_code', code).eq('grp', grp).eq('ord', ord); if (r.error) throw r.error;
  },
- async resetPw(id, pw) { if (!LIVE) return; const r = await db.rpc('teacher_reset_password', { p_uid: id, p_pw: pw }); if (r.error) throw r.error },
- async classes() { if (!LIVE) return DEMO.d.classes; const r = await db.from('classes').select('code,name').order('code'); return r.data || [] },
+ async resetPw(id, pw) { if (!LIVE) return; const r = await db.rpc('sn_reset_password', { p_uid: id, p_pw: pw }); if (r.error) throw r.error },
+ async classes() { if (!LIVE) return DEMO.d.classes; const r = await db.from('sn_classes').select('code,name').order('code'); return r.data || [] },
 };
 
 /* ================= 저장 (칸별 · 실패 시 다시 시도 · 기기에 임시 보관) ================= */
@@ -373,12 +373,12 @@ function showLogin(err, tab) {
   <details style="margin-top:8px"><summary class="hint">교수자로 가입</summary><label class="f">교수자 코드</label><input class="t" id="tc" type="password"></details>` : ''}
  ${err ? `<div class="notice w">${esc(err)}</div>` : ''}
  <div class="row" style="margin-top:12px"><button class="btn p" onclick="${tab === 'up' ? 'doSignup()' : 'doLogin()'}">${tab === 'up' ? '가입하기' : '로그인'}</button></div>
- ${tab === 'in' ? '<p class="hint" style="margin-top:10px">비밀번호를 잊었으면 교수자에게 초기화를 요청하세요. 〈사고와 표현〉 홈페이지에서 쓰던 계정이면 그대로 로그인됩니다.</p>' : ''}</div></div>`;
+ ${tab === 'in' ? '<p class="hint" style="margin-top:10px">비밀번호를 잊었으면 교수자에게 초기화를 요청하세요. 〈사고와 표현〉에서 쓰던 이메일이 있다면, ‘처음 가입’에서 같은 이메일 · 비밀번호로 이름과 참여 코드를 넣으면 됩니다.</p>' : ''}</div></div>`;
 }
 async function doLogin() {
  const { error } = await db.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
  if (error) return showLogin('로그인하지 못했습니다. 이메일과 비밀번호를 확인하세요.', 'in');
- ME = await API.me(); if (!ME) return showLogin('가입이 끝나지 않은 계정입니다. ‘처음 가입’에서 이름과 참여 코드를 넣어 주세요.', 'up'); await afterLogin();
+ ME = await API.me(); if (!ME) return showLogin('이 프로그램에는 아직 가입하지 않은 계정입니다. ‘처음 가입’에서 같은 이메일 · 비밀번호와 이름 · 참여 코드를 넣어 주세요.', 'up'); await afterLogin();
 }
 async function doSignup() {
  const name = ($('#nm').value || '').trim(), email = $('#em').value.trim(), pw = $('#pw').value, code = ($('#cc').value || '').trim(), tcode = (($('#tc') || {}).value || '').trim();
@@ -387,7 +387,7 @@ async function doSignup() {
  if (error && /registered|exists/i.test(error.message)) { const r = await db.auth.signInWithPassword({ email, password: pw }); error = r.error; data = r.data }
  if (error) return showLogin('가입하지 못했습니다: ' + error.message, 'up');
  if (!data.session) return showLogin('가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.', 'in');
- const r = await db.rpc('join_class', { p_name: name, p_code: code, p_teacher_code: tcode || null, p_dept: (($('#dp') || {}).value || '').trim(), p_sid: (($('#sd') || {}).value || '').trim() });
+ const r = await db.rpc('sn_join', { p_name: name, p_code: code, p_teacher_code: tcode || null, p_dept: (($('#dp') || {}).value || '').trim(), p_sid: (($('#sd') || {}).value || '').trim() });
  if (r.error) return showLogin(r.error.message, 'up');
  ME = await API.me(); await afterLogin();
 }
@@ -1032,7 +1032,7 @@ async function rosterSave() {
 function classesPage() {
  return thero('🔑 분반 · 참여 코드', '학생은 가입할 때 이 코드를 넣어 프로그램에 들어옵니다.')
  + `<div class="card"><h3>분반 목록</h3>${CLASSES.length ? `<table class="tb"><tr><th>이름</th><th>참여 코드</th></tr>${CLASSES.map(c => `<tr><td>${esc(c.name)}</td><td><b style="font-size:18px">${esc(c.code)}</b></td></tr>`).join('')}</table>` : '<p class="hint">아직 분반이 없습니다.</p>'}
- <p class="hint">〈사고와 표현〉 홈페이지와 같은 데이터베이스를 쓰므로 그쪽 분반도 함께 보입니다. 이 프로그램용 분반을 새로 만들어 쓰세요.</p></div>
+ <p class="hint">이 프로그램 전용 분반입니다. 〈사고와 표현〉 분반과 섞이지 않습니다.</p></div>
  <div class="card"><h3>분반 만들기</h3><label class="f">이름</label><input class="t" id="ncName" placeholder="예: 2027-1 자기서사 글쓰기"><label class="f">참여 코드 (영문·숫자 4자 이상)</label><input class="t" id="ncCode" placeholder="예: STORY-01" autocapitalize="characters">
  <div class="row" style="margin-top:10px"><button class="btn p" onclick="classAdd()">＋ 분반 만들기</button></div></div>`;
 }
