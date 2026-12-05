@@ -383,10 +383,10 @@ async function doLogin() {
 async function doSignup() {
  const name = ($('#nm').value || '').trim(), email = $('#em').value.trim(), pw = $('#pw').value, code = ($('#cc').value || '').trim(), tcode = (($('#tc') || {}).value || '').trim();
  if (!name) return showLogin('이름을 입력하세요.', 'up'); if (pw.length < 8) return showLogin('비밀번호는 8자 이상으로 정하세요.', 'up'); if (!code && !tcode) return showLogin('프로그램 참여 코드를 입력하세요.', 'up');
- let { data, error } = await db.auth.signUp({ email, password: pw });
+ let { data, error } = await db.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
  if (error && /registered|exists/i.test(error.message)) { const r = await db.auth.signInWithPassword({ email, password: pw }); error = r.error; data = r.data }
  if (error) return showLogin('가입하지 못했습니다: ' + error.message, 'up');
- if (!data.session) return showLogin('가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.', 'in');
+ if (!data.session) return showLogin('가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 이 화면으로 돌아와 ‘처음 가입’을 한 번 더 같은 내용으로 눌러 주세요.', 'up');
  const r = await db.rpc('sn_join', { p_name: name, p_code: code, p_teacher_code: tcode || null, p_dept: (($('#dp') || {}).value || '').trim(), p_sid: (($('#sd') || {}).value || '').trim() });
  if (r.error) return showLogin(r.error.message, 'up');
  ME = await API.me(); await afterLogin();
